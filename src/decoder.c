@@ -568,6 +568,10 @@ int nanocbor_leave_container(nanocbor_value_t *it, nanocbor_value_t *container)
         container->cur > it->end) {
         return NANOCOBR_PANIC_INVALID_OPERATION;
     }
+    if (nanocbor_container_indefinite(container) && container->cur >= it->end) {
+        /* missing break byte after a truncated indefinite container */
+        return NANOCOBR_PANIC_INVALID_OPERATION;
+    }
     if (it->remaining) {
         it->remaining--;
     }
@@ -642,7 +646,10 @@ static int _skip_limited(nanocbor_value_t *it, uint8_t limit)
                         return res;
                     }
                 }
-                nanocbor_leave_container(it, &recurse);
+                res = nanocbor_leave_container(it, &recurse);
+                if (res < 0) {
+                    return res;
+                }
                 skip--;
                 continue;
             }
@@ -713,8 +720,13 @@ int nanocbor_get_key_tstr(nanocbor_value_t *start, const char *key,
             break;
         }
 
+        const uint8_t *before = value->cur;
         res = nanocbor_skip(value);
         if (res < 0) {
+            break;
+        }
+        if (value->cur <= before) {
+            res = NANOCOBR_PANIC_INVALID_OPERATION;
             break;
         }
         res = NANOCBOR_NOT_FOUND;
