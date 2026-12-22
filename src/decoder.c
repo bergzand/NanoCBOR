@@ -127,9 +127,7 @@ static int _get_uint64(const nanocbor_value_t *cvalue, uint64_t *value,
     memcpy(((uint8_t *)&tmp) + sizeof(uint64_t) - bytes, cvalue->cur + 1U,
            bytes);
     /* NOLINTNEXTLINE: user supplied function */
-    tmp = be64toh(tmp);
-    *value = 0;
-    memcpy(value, &tmp, bytes);
+    *value = be64toh(tmp);
 
     return (int)(1 + bytes);
 }
