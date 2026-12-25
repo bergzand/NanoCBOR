@@ -447,7 +447,15 @@ static void test_issue_101(void)
     const uint8_t *ptr = NULL;
     size_t len = 0;
     int res = nanocbor_get_bstr(&val, &ptr, &len);
-    CU_ASSERT_EQUAL(res, NANOCBOR_ERR_END);
+    /* a 64 bit length is already rejected if it doesn't fit into size_t */
+    CU_ASSERT_EQUAL(res, (sizeof(size_t) < sizeof(uint64_t))
+                             ? NANOCBOR_ERR_OVERFLOW : NANOCBOR_ERR_END);
+
+    /* the same with a length that every platform supports */
+    static const uint8_t input_short[] = { 0x58, 0x03, 0xaa };
+
+    nanocbor_decoder_init(&val, input_short, sizeof(input_short));
+    CU_ASSERT_EQUAL(nanocbor_get_bstr(&val, &ptr, &len), NANOCBOR_ERR_END);
 }
 
 const test_t tests_decoder[] = {
